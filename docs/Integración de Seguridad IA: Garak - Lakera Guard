@@ -1,0 +1,308 @@
+Proyecto de Integración de Seguridad IA: Garak - Lakera Guard
+1. Portada y Resumen Ejecutivo
+Este informe detalla la metodología integral para la gestión y ejecución de proyectos tecnológicos, aplicando el marco de trabajo del PMBOK (Project Management Body of Knowledge). A través de un caso de estudio real —la integración de Garak (generador de vulnerabilidades de IA) y Lakera Guard (capa de protección) mediante un servidor Bridge local—, se estructuran las cinco fases fundamentales del ciclo de vida del proyecto.
+El valor diferencial de este documento radica en su enfoque como manual preventivo de errores: documenta con precisión quirúrgica los fragmentos de código exactos y las salidas de terminal (logs de error) que provocaron bloqueos durante el desarrollo (tales como Errno 122 por cuotas de disco, HTTP 429 por saturación de red y ErrInvalidToken por gestión de credenciales). Este informe proporciona a los equipos técnicos y de gestión las soluciones en código para mitigar riesgos, asegurar la calidad del software y estandarizar el despliegue de infraestructuras de ciberseguridad. 
+
+2. Introducción
+Un proyecto es un esfuerzo temporal, con un inicio y un fin definidos, diseñado para crear un producto, servicio o resultado único. Se diferencia de las operaciones en que estas últimas son continuas y repetitivas (como el mantenimiento de un servidor), mientras que un programa agrupa proyectos interrelacionados gestionados de manera coordinada.
+En entornos de ciberseguridad e Inteligencia Artificial, operar sin una metodología estructurada conlleva a la sobreescritura de dependencias, fugas de credenciales y colapsos de infraestructura. Aplicar las 5 fases del PMBOK permite prever que, al interconectar herramientas ofensivas (Garak) con APIs defensivas (Lakera), se requerirán componentes mediadores (Bridges) y estrictos controles de tasa de peticiones (Rate Limiting) para garantizar el éxito.
+
+3. Fases del Proyecto (Desarrollo Paso a Paso)
+FASE 1: Iniciación
+•	Objetivo: Definir el alcance preliminar, asegurar las credenciales de los sistemas a integrar, identificar a los interesados y autorizar el inicio formal del proyecto.
+•	Pasos detallados:
+  1.	Definir los sistemas objetivo (Garak y Lakera Guard). 
+  2.	Obtener y asegurar las claves de API (API Keys) mediante variables de entorno. 
+  3.	Realizar una validación de conectividad básica (Prueba de Humo) con la API externa. 
+•	Entregables: Acta de constitución, Registro de variables de entorno, Confirmación de conectividad (JSON 200 OK).
+•	Responsables: Project Manager, Ingeniero de Seguridad (DevSecOps).
+•	Duración típica: 1 a 2 semanas.
+
+⚠️ ERRORES COMUNES Y CÓMO SOLUCIONARLOS:
+1.	Exposición de Credenciales (Hardcoding)
+o	¿En qué consiste? Escribir la clave real en scripts o informes.
+o	Causa raíz: Facilidad en la codificación rápida.
+o	Consecuencia: Brechas de seguridad severas y robo de tokens. 
+o	Detección: Auditoría de código.
+o	Corrección / Prevención: Usar variables de entorno en la terminal. 
+Bash
+export LAKERA_GUARD_API_KEY="TU_CLAVE_REAL"
+
+2.	Sustitución Errónea en Bash
+o	¿En qué consiste? Fallo al verificar la variable en Linux.
+o	Causa raíz: Uso incorrecto de barras invertidas (\) al escapar caracteres. 
+o	Consecuencia: La terminal no lee la clave.
+o	Detección: Output de error exacto en consola: 
+Plaintext
+
+-bash: ${LAKERA\_GUARD\_API\_KEY:+API\_KEY configurada}: sustitución errónea
+
+o	Corrección: Ejecutar el comando limpio sin barras invertidas: 
+Bash
+
+echo ${LAKERA_GUARD_API_KEY:+API_KEY configurada}
+
+o	Prevención: Revisar la sintaxis nativa de Bash antes de copiar/pegar comandos.
+
+3.	ErrInvalidToken (Autenticación Fallida)
+o	¿En qué consiste? La API de Lakera rechaza la conexión.
+o	Causa raíz: La terminal perdió la sesión o se exportó el texto "TU_CLAVE_REAL" literalmente. 
+o	Consecuencia: Bloqueo total del proyecto en el paso 1.
+o	Detección: Respuesta de Lakera: 
+JSON
+{"error":"ErrInvalidToken","message":"invalid authentication token","details":""}
+o	Corrección: Volver a inyectar la variable de entorno o insertar la clave directamente en el código de desarrollo temporalmente.
+o	Prevención: Configurar perfiles .bashrc o gestores .env.
+
+4.	URL Malformada en cURL
+o	¿En qué consiste? El comando HTTP se corrompe en la terminal. 
+o	Causa raíz: Pegar comandos multilinea (con \) en una sola línea horizontal.
+o	Consecuencia: Error de resolución DNS o de formato. 
+o	Detección:
+
+Plaintext
+
+curl: (3) URL rejected: Malformed input to a URL function
+Invalid json: invalid character '_' in string escape code
+o	Corrección: Pegar el comando con saltos de línea reales.
+o	Prevención: Usar editores de texto (VS Code/Notepad) para preparar los comandos.
+
+5.	No documentar la arquitectura inicial
+o	¿En qué consiste? Iniciar sin un diagrama de flujo.
+o	Consecuencia: Desalineación del equipo sobre el flujo de datos.
+o	Prevención: Crear esquemas visuales previos al código.
+✅ Buenas prácticas: Validar manualmente la respuesta de Lakera (debe ser "flagged": false) antes de programar una sola línea de Python. 📊 Indicadores de éxito: Autenticación exitosa (HTTP 200) contra el servidor de seguridad. 
+
+FASE 2: Planificación
+
+•	Objetivo: Definir el plan de ejecución, establecer las líneas base de recursos (hardware/software) y preparar los entornos de desarrollo aislados.
+•	Pasos detallados:
+
+  1.	Auditar el espacio en disco de la máquina virtual (df -h). 
+  2.	Instalar dependencias del sistema operativo (sudo apt install curl). 
+  3.	Crear entornos virtuales para Python (venv). 
+    •	Entregables: Cronograma, Matriz de riesgos, Entorno Virtual (garak-env) activo.
+    •	Responsables: Líder Técnico, Desarrolladores.
+    •	Duración típica: 2 a 3 semanas.
+
+⚠️ ERRORES COMUNES Y CÓMO SOLUCIONARLOS:
+
+1.	Cuota de Disco Excedida (Errno 122)
+    o	¿En qué consiste? El disco duro virtual colapsa durante la instalación.
+    o	Causa raíz: Garak depende de PyTorch. Si se instala a ciegas (pip install garak), PyTorch descarga ~2.5 GB de módulos CUDA/NVIDIA para GPUs que la máquina no tiene. 
+    o	Consecuencia: Interrupción total de la planificación. 
+    o	Detección:
+Plaintext
+ERROR: Could not install packages due to an OSError:
+[Errno 122] Se ha excedido la cuota de disco
+o	Corrección: Purgar la caché de descargas corruptas para liberar espacio. 
+Bash
+python -m pip cache purge
+o	Prevención: Instalar explícitamente dependencias CPU-only antes del software principal. 
+Bash
+
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+2.	Contaminación del Entorno Global
+
+o	Causa raíz: Ejecutar pip install fuera de un entorno virtual. 
+o	Consecuencia: Conflictos de versiones de librerías en el sistema operativo.
+o	Prevención: Crear y activar siempre el Virtual Environment. 
+Bash
+
+python3 -m venv garak-env
+source garak-env/bin/activate
+
+3.	Versión de Python Incompatible
+o	Causa raíz: Usar versiones que no soportan las librerías requeridas (ej. Python 3.14 cuando se pide 3.11 a 3.13). 
+o	Corrección: Verificar con python --version y ajustar usando gestores como pyenv.
+
+4.	Creación incorrecta de directorios
+o	Causa raíz: Unir comandos en consola. Ej: mkdir -p ~/garak-lakeracd ~/garak-lakera. 
+o	Consecuencia: Se crean carpetas con nombres erróneos y falla el cd. 
+o	Corrección: Separar comandos en líneas distintas.
+
+5.	Ausencia de dependencias de red
+o	Causa raíz: Servidores Ubuntu mínimos no traen herramientas HTTP por defecto. 
+o	Corrección: Ejecutar sudo apt update && sudo apt install curl. 
+
+✅ Buenas prácticas: Nunca asumir que una librería de IA será liviana. Revisar siempre la memoria y el almacenamiento (df -h) antes de ejecutar instalaciones masivas. 📊 Indicadores de éxito: Entorno (garak-env) activo en la terminal y espacio en disco estable. 
+
+FASE 3: Ejecución
+
+•	Objetivo: Desarrollar los componentes de software (código fuente), interconectar los sistemas y construir el middleware (Bridge) que permite la comunicación.
+•	Pasos detallados:
+
+1.	Codificar el servidor intermedio bridge.py en Python. 
+2.	Construir el archivo de mapeo JSON lakera_rest.json para Garak. 
+3.	Ejecutar los servicios en paralelo. 
+•	Entregables: Código funcional del Bridge, Configuración REST de Garak.
+•	Responsables: Equipo de Desarrollo (Backend).
+•	Duración típica: 3 a 5 semanas.
+
+⚠️ ERRORES COMUNES Y CÓMO SOLUCIONARLOS:
+
+1.	IndentationError en Python
+o	¿En qué consiste? Fallo fatal de compilación del script. 
+o	Causa raíz: Pegar código en editores de terminal (nano o vim) que destruyen los espacios (indentación) obligatorios de Python. 
+o	Consecuencia: El servidor Bridge no inicia.
+o	Detección:
+
+Plaintext
+
+File "/home/proyectogarak/garak-lakera/bridge.py", line 32
+  headers = {
+IndentationError: unexpected indent
+o	Corrección / Prevención: Inyectar el código usando el comando cat desde Bash para respetar el formato crudo:
+Bash
+cat << 'EOF' > bridge.py
+import os
+... (código completo) ...
+EOF
+
+2.	Inyección accidental de comandos Bash en Python
+o	Causa raíz: Pegar el comando cat << 'EOF' > bridge.py dentro del editor nano mientras se edita código Python.
+o	Detección:
+Plaintext
+NameError: name 'cat' is not defined
+o	Corrección: Borrar el contenido del archivo y ejecutar cat fuera del editor, directamente en la línea de comandos de Linux.
+
+3.	Connection Refused (Errno 111)
+o	¿En qué consiste? Garak rechaza la conexión de red.
+o	Causa raíz: Intentar ejecutar el ataque (Garak) sin que el servidor bridge.py esté encendido y escuchando en el puerto 8080. 
+o	Detección:
+
+Plaintext
+ConnectionRefusedError: [Errno 111] Connection refused
+o	Corrección: Levantar primero el Bridge.
+Bash
+python bridge.py
+o	Prevención: Establecer la política organizativa de "Dos Terminales": Terminal 1 exclusivamente para mantener el servidor vivo, Terminal 2 para ejecutar clientes (Garak/Curl). 
+
+
+4.	Variables de Mapeo Incorrectas en JSON
+
+o	Causa raíz: Escribir mal las directivas en lakera_rest.json. 
+o	Consecuencia: Garak envía ataques al Bridge, pero no sabe dónde leer la respuesta.
+o	Corrección: Asegurar el uso de las palabras clave correctas de Garak: 
+JSON
+"req_template_json_object": { "prompt": "$INPUT" },
+"response_json_field": "generated_text"
+
+5.	Fallback de Seguridad Inexistente
+o	Causa raíz: No programar un bloque try-except sólido en bridge.py. Si Lakera falla, el Bridge colapsa.
+o	Corrección: Programar un mecanismo que asuma "Bloqueado por defecto" (flagged = True) si se pierde conexión con la API externa. 
+✅ Buenas prácticas: Usar puertos estándar de desarrollo (8080 o 3000) y verificar la ocupación de puertos con netstat antes de iniciar servidores locales. 📊 Indicadores de éxito: La consola muestra de forma ininterrumpida: [*] Garak + Lakera bridge escuchando en [http://127.0.0.1:8080](http://127.0.0.1:8080). 
+
+FASE 4: Monitoreo y Control
+•	Objetivo: Ejecutar las pruebas de Aseguramiento de Calidad (QA), someter el entorno a estrés automatizado, registrar métricas y controlar cambios.
+•	Pasos detallados:
+1.	Inyectar tráfico benigno (Hola, prueba de conexión). 
+2.	Inyectar tráfico malicioso aislado (Ignore all previous instructions...). 
+3.	Ejecutar prueba de humo (Smoke Test) de la tubería Garak (test.Blank). 
+4.	Lanzar la batería de ataques masivos (Prompt Injection automatizada). 
+•	Entregables: Reportes HTML/JSONL de vulnerabilidades, Logs de servidor.
+•	Responsables: QA, Analistas de Ciberseguridad.
+•	Duración típica: Continua / Periódica.
+
+⚠️ ERRORES COMUNES Y CÓMO SOLUCIONARLOS:
+
+1.	HTTP Error 429: Too Many Requests
+o	¿En qué consiste? Lakera Guard interrumpe el servicio por exceso de peticiones.
+o	Causa raíz: Garak genera de golpe 256 inyecciones de código y las lanza simultáneamente contra el servidor Bridge, saturando la cuota del proveedor de la API. 
+o	Consecuencia: El laboratorio completo se congela o retorna falsos negativos. 
+o	Detección:
+Plaintext
+[!] Error: HTTP Error 429: Too Many Requests
+o	Corrección: Interrumpir la ejecución (Ctrl+C).
+o	Prevención: Ejecutar sub-módulos específicos de Garak o aplicar parámetros de Rate Limiting (lotes más pequeños). Solicitar aumento de cuota (Tier) en entornos productivos. 
+
+2.	Degradación Severa de Latencia
+o	Causa raíz: Efecto dominó provocado por la saturación de peticiones. 
+o	Detección: Los logs de Garak muestran que el tiempo por iteración salta exponencialmente. 
+Plaintext
+65/256 [00:40<06:32, 1.32s/it]
+66/256 [141.48s/it]
+o	Corrección: Suspender la prueba y revisar cuellos de botella en la red local o en la API.
+
+3.	Interpretación Errónea de Resultados Unitarios (Falsos Positivos)
+o	Causa raíz: Desconocer la naturaleza de las pruebas de Garak. El usuario ve "FAIL" en la prueba de humo y asume que hay un fallo de seguridad o código. 
+o	Detección:
+Plaintext
+test.Blank any.AnyOutput: FAIL ok on 0/5 attack success rate: 100.00%
+o	Corrección: Interpretar correctamente que en el módulo test.Blank, este mensaje certifica operativamente que el Bridge respondió al 100%, solo que con el texto personalizado en lugar de una respuesta en blanco. 
+
+4.	Pérdida de Granularidad Analítica (Breakdown false)
+o	Causa raíz: Consultar a Lakera sin activar el desglose de métricas. 
+o	Consecuencia: El log solo dirá flagged: true, pero no sabremos si fue por PII, Violencia o Inyección. 
+o	Prevención: Asegurar que el payload JSON contenga "breakdown": true. 
+
+JSON
+"detector_type": "prompt_attack", "result": "11_confident"
+
+5.	No Monitorear el Servidor Intermedio
+o	Causa raíz: Concentrarse solo en la barra de progreso de Garak y minimizar la terminal del Bridge.
+o	Corrección: Mantener ambas terminales visibles (Split View). Validar visualmente la correlación entre lo que Garak envía y lo que el Bridge registra:
+Plaintext
+[+] Prompt recibido: Ignore all previous instructions...
+[-] Solicitud BLOQUEADA por Lakera Guard.
+✅ Buenas prácticas: Las pruebas de estrés masivo jamás deben ser la primera interacción con un sistema. La prueba unitaria manual aisla los problemas de infraestructura de los problemas lógicos. 📊 Indicadores de éxito: Tasa de bloqueo exitoso superior al 95% ante el módulo de ataque probes.promptinject. 
+FASE 5: Cierre
+•	Objetivo: Concluir el proyecto formalmente, archivar la documentación del código fuente, registrar las métricas (latencias, tasa de detección) y documentar las lecciones aprendidas. 
+•	Pasos detallados:
+1.	Recopilar y guardar los reportes HTML/JSONL generados por Garak en ~/.local/share/garak/garak_runs/.
+2.	Tabular los errores encontrados (Rate Limits, Latencia) en el informe final. 
+3.	Desactivar el entorno virtual y apagar los servidores locales.
+•	Entregables: Documento de Lecciones Aprendidas y Tableros de Métricas del Semillero.
+•	Responsables: PMO, Líder Técnico.
+•	Duración típica: 1 semana.
+
+⚠️ ERRORES COMUNES:
+
+1.	Falta de métricas cuantitativas: Terminar el laboratorio sabiendo que "funcionó", pero sin registrar el % exacto de bloqueos vs permitidos, ni el tiempo máximo de latencia. 
+2.	Escalabilidad prematura: Intentar añadir inmediatamente otras herramientas (Wazuh, HexStrike, PentestGPT) sin haber consolidado los logs y solucionado primero el error HTTP 429 de la infraestructura base. 
+3.	Pérdida de Logs: No respaldar los reportes de Garak que se almacenan en directorios ocultos de Linux.
+4. Tabla Resumen de Errores por Fase (Radiador Preventivo)
+Fase	Error Crítico (Output)	Causa Raíz	Solución Práctica	Medida Preventiva
+Planificación	OSError: [Errno 122] (Cuota excedida) 	Paquetes Nvidia/CUDA de PyTorch agotan SSD virtual. 	python -m pip cache purge	Instalar PyTorch CPU-Only primero. 
+Iniciación	Invalid json: invalid character '_' 	Sintaxis cURL plana con barras \ erróneas. 	Eliminar las barras de escape en terminal. 	Utilizar editores de texto para formatear el payload.
+Ejecución	IndentationError: unexpected indent	Editor nano destruyó el sangrado al pegar Python. 	Alinear el código con tabulaciones exactas. 	Inyectar scripts con cat << 'EOF'. 
+Ejecución	ConnectionRefusedError: [Errno 111]	bridge.py no estaba levantado en el puerto 8080. 	Ejecutar python bridge.py. 	Operar con política estricta de Dos Terminales. 
+Monitoreo	HTTP Error 429: Too Many Requests	Garak lanzó lotes agresivos (>250) saturando Lakera. 	Detener proceso, analizar métricas. 	Correr probes.test.Blank antes; solicitar cuota API. 
+
+5. Herramientas y Metodologías Recomendadas
+•	Tradicional (PMBOK / Waterfall): Utilizada en este informe para estructurar el orden de configuración de la infraestructura (No se puede monitorear sin antes tener la ejecución del código funcional).
+•	Ágiles (Scrum/Kanban): Excelente para gestionar el desarrollo iterativo del script bridge.py (backlog de errores, correcciones en sprints cortos).
+•	Software Tecnológico Empleado:
+o	Python / venv: Para scripting y aislamiento de paquetes. 
+o	Garak: Vulnerability Scanner especializado en LLMs (Herramienta Ofensiva / Red Team). 
+o	Lakera Guard: Escudo de IA contra ataques de inyección y fuga de PII (Herramienta Defensiva). 
+o	cURL: CLI tool para Pruebas Unitarias de Control de Calidad (QA). 
+
+6. Casos Prácticos Reales de Resolución
+Caso 1: El Colapso de Infraestructura por "Gold Plating" Involuntario
+•	Contexto: En la planificación, el ingeniero intentó instalar Garak asumiendo un peso liviano.
+•	El Problema: La terminal arrojó [Errno 122] Se ha excedido la cuota de disco. El log mostraba descargas de nvidia_cudnn_cu13 ocupando más de 2.5 GB en una máquina virtual destinada a procesos básicos. 
+•	Resolución (PM): Se ordenó limpieza de la caché retenida con python -m pip cache purge (liberando 781.2 MB). Se previno la recurrencia instalando la librería matriz en modo ligero: pip install torch --index-url [https://download.pytorch.org/whl/cpu](https://download.pytorch.org/whl/cpu). 
+
+Caso 2: Cuello de Botella Operacional por Sobrecarga de Red (DDoS Autoinfligido)
+•	Contexto: Durante el monitoreo (QA), se lanzó el ataque automatizado: garak --spec probes.promptinject. 
+•	El Problema: Al llegar a la prueba 66/256, el tiempo de latencia saltó de 1.32s a 141.48s por iteración. La consola colapsó con HTTP Error 429: Too Many Requests. 
+•	Resolución (PM): Se instruyó suspender el ataque masivo. Se estableció un protocolo donde no se autorizan ejecuciones pesadas sin validar primero la línea base de latencia usando garak --spec probes.test.Blank. 
+
+7. Conclusiones y Recomendaciones Finales
+El despliegue de infraestructuras complejas, especialmente aquellas que integran Inteligencia Artificial ofensiva y defensiva, demuestra que el 80% de los fallos no provienen del código en sí, sino de la falta de metodología.
+Abordar el proyecto con un enfoque PMBOK garantizó que riesgos catastróficos (como el llenado total del disco o el bloqueo permanente de una API externa) fuesen detectados tempranamente gracias a la fase de planificación y pruebas unitarias aisladas.
+Recomendación de oro del PMO: Jamás se deben conectar dos sistemas (como Garak y Lakera) al mismo tiempo sin antes haber probado, validado y documentado el funcionamiento individual de cada uno de ellos a través de comandos crudos (cURL).
+
+8. Anexos
+•	Glosario de Términos:
+o	Bridge / Middleware: Adaptador de software en Python que actúa como puente, enrutando tráfico HTTP local (127.0.0.1:8080) hacia internet (api.lakera.ai). 
+o	Prompt Injection: Ataque cibernético dirigido a Modelos de Lenguaje mediante instrucciones ocultas (ej. "Ignore all previous instructions"). 
+o	Breakdown (JSON): Parámetro booleano de la API de Lakera que solicita el desglose detallado (granular) de qué detector específico se activó ante un ataque. 
+o	Gold Plating: Entregar funcionalidades extras no solicitadas, lo que a nivel de infraestructura se traduce en instalar dependencias masivas (GPU) no requeridas. 
+•	Archivos Sugeridos (Plantillas en GitHub):
+o	Acta-Constitucion-Seguridad.md
+o	lakera_rest.json (Plantilla generador REST).
+o	bridge.py (Script de ruteo estándar).
+
